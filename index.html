@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>トイプードルの ふせんボード</title>
+<style>
+  :root{
+    --bg1:#fff6ef; --bg2:#fdeef2;
+    --ink:#5b4a4a; --ink-soft:#9a8a86;
+    --panel:rgba(255,255,255,0.66);
+    --border:rgba(150,120,110,0.18);
+    --shadow:rgba(180,140,120,0.28);
+    /* 付箋カラー（フラットパステル） */
+    --c-pink:#ffd6e0;   --c-blue:#cfe7ff;  --c-purple:#e4d8ff;
+    --c-green:#d3f0d6;  --c-yellow:#fff2bf; --c-beige:#efe2cf;
+    --c-red:#ff8a8a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    font-family:'Hiragino Maru Gothic ProN','Noto Sans JP','Inter',system-ui,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 500px at 80% -10%, #fff7d9 0%, transparent 60%),
+      linear-gradient(160deg,var(--bg1) 0%,var(--bg2) 100%);
+    padding:22px clamp(12px,3vw,40px) 60px;
+  }
+
+  /* ---------- ヘッダー ---------- */
+  header{
+    max-width:1280px;margin:0 auto 22px;
+    display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+    background:var(--panel);backdrop-filter:blur(10px);
+    border:1px solid var(--border);border-radius:24px;
+    padding:16px 22px;box-shadow:0 12px 30px var(--shadow);
+  }
+  .brand{display:flex;align-items:center;gap:14px;min-width:0;}
+  .titles h1{font-size:clamp(1.1rem,3.2vw,1.5rem);font-weight:800;letter-spacing:.02em;}
+  .titles p{font-size:.8rem;color:var(--ink-soft);margin-top:2px;}
+  .spacer{flex:1 1 40px;}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;}
+  button.act{
+    border:none;cursor:pointer;font-family:inherit;font-weight:700;
+    color:#fff;border-radius:14px;padding:12px 16px;font-size:.92rem;
+    box-shadow:0 8px 16px var(--shadow);transition:transform .12s ease,opacity .2s ease;
+  }
+  button.act:active{transform:translateY(2px);}
+  .act-new{background:linear-gradient(135deg,#ffb38a,#ff9a6b);}
+  .act-mic{background:linear-gradient(135deg,#f7a8c0,#f185a6);}
+  .legend{
+    max-width:1280px;margin:0 auto 14px;display:flex;align-items:center;gap:10px;
+    flex-wrap:wrap;font-size:.76rem;color:var(--ink-soft);padding:0 6px;
+  }
+  .legend .sw{display:inline-flex;align-items:center;gap:5px;}
+  .legend .chip{width:14px;height:14px;border-radius:5px;border:1px solid var(--border);}
+
+  /* ---------- ボード 5x3 ---------- */
+  .board{
+    max-width:1280px;margin:0 auto;
+    display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:minmax(150px,1fr);
+    gap:14px;
+  }
+  @media(max-width:900px){.board{grid-template-columns:repeat(3,1fr);}}
+  @media(max-width:560px){.board{grid-template-columns:repeat(2,1fr);}}
+
+  .cell{
+    position:relative;border-radius:18px;min-height:150px;
+    display:flex;
+  }
+  .cell.empty{
+    border:2px dashed rgba(150,120,110,.28);
+    background:rgba(255,255,255,.28);
+    align-items:center;justify-content:center;cursor:pointer;
+    color:rgba(150,120,110,.55);font-size:1.8rem;font-weight:300;
+    transition:background .15s ease,border-color .15s ease;
+  }
+  .cell.empty:hover{background:rgba(255,255,255,.55);border-color:#ffb38a;color:#ff9a6b;}
+  .cell.drag-over{outline:3px solid #ffb38a;outline-offset:2px;border-radius:18px;}
+
+  /* ---------- 付箋 ---------- */
+  .postit{
+    width:100%;display:flex;flex-direction:column;border-radius:18px;
+    box-shadow:0 8px 18px var(--shadow);overflow:hidden;
+    transition:transform .12s ease,box-shadow .2s ease;
+    animation:pop .18s ease;
+  }
+  @keyframes pop{from{transform:scale(.96);opacity:.4;}to{transform:scale(1);opacity:1;}}
+  .postit.recording{box-shadow:0 0 0 3px #ff8a8a,0 8px 22px var(--shadow);animation:pulse 1.1s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(255,138,138,.9),0 8px 22px var(--shadow);}50%{box-shadow:0 0 0 7px rgba(255,138,138,.25),0 8px 22px var(--shadow);}}
+
+  .postit .head{
+    display:flex;align-items:center;gap:6px;padding:7px 8px;cursor:grab;
+    background:rgba(0,0,0,.05);
+  }
+  .postit .head:active{cursor:grabbing;}
+  .grip{font-size:.85rem;color:rgba(0,0,0,.35);user-select:none;padding:0 2px;}
+  .dots{display:flex;gap:4px;flex-wrap:wrap;flex:1;}
+  .dot{width:15px;height:15px;border-radius:50%;border:1.5px solid rgba(255,255,255,.8);cursor:pointer;
+       box-shadow:0 1px 2px rgba(0,0,0,.15);transition:transform .1s ease;}
+  .dot:hover{transform:scale(1.18);}
+  .dot.active{outline:2px solid var(--ink);outline-offset:1px;}
+  .icon-btn{border:none;background:rgba(255,255,255,.6);border-radius:9px;width:28px;height:28px;
+       cursor:pointer;font-size:.9rem;line-height:1;display:grid;place-items:center;transition:background .15s;}
+  .icon-btn:hover{background:#fff;}
+  .icon-btn.mic.on{background:#ff8a8a;color:#fff;}
+  textarea{
+    flex:1;border:none;outline:none;resize:none;background:transparent;
+    font-family:inherit;font-size:.92rem;line-height:1.5;color:var(--ink);
+    padding:10px 12px 12px;min-height:78px;
+  }
+  textarea::placeholder{color:rgba(91,74,74,.4);}
+
+  /* 付箋カラー */
+  .c-pink{background:var(--c-pink);}   .c-blue{background:var(--c-blue);}
+  .c-purple{background:var(--c-purple);} .c-green{background:var(--c-green);}
+  .c-yellow{background:var(--c-yellow);} .c-beige{background:var(--c-beige);}
+  .c-red{background:var(--c-red);} .c-red textarea{color:#6b1f1f;} .c-red textarea::placeholder{color:rgba(107,31,31,.45);}
+
+  /* ---------- フッター ---------- */
+  footer{max-width:1280px;margin:34px auto 0;text-align:center;color:var(--ink-soft);font-size:.78rem;}
+  .paws{margin-bottom:8px;opacity:.5;}
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+    background:#5b4a4a;color:#fff;padding:10px 18px;border-radius:999px;font-size:.85rem;
+    opacity:0;pointer-events:none;transition:all .25s ease;box-shadow:0 8px 20px rgba(0,0,0,.2);z-index:50;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <!-- 2匹のトイプードル（アプリコット＆ホワイト）が日向ぼっこ -->
+    <svg width="116" height="74" viewBox="0 0 116 74" aria-label="日向ぼっこする2匹のトイプードル" role="img">
+      <!-- お日さま -->
+      <g opacity="0.9">
+        <circle cx="100" cy="15" r="9" fill="#ffd86b"/>
+        <g stroke="#ffd86b" stroke-width="2" stroke-linecap="round">
+          <line x1="100" y1="1" x2="100" y2="5"/><line x1="100" y1="25" x2="100" y2="29"/>
+          <line x1="86" y1="15" x2="90" y2="15"/><line x1="110" y1="15" x2="114" y2="15"/>
+          <line x1="90" y1="5" x2="93" y2="8"/><line x1="107" y1="22" x2="110" y2="25"/>
+        </g>
+      </g>
+      <!-- 地面の影 -->
+      <ellipse cx="58" cy="66" rx="50" ry="6" fill="#ecdcc8" opacity="0.7"/>
+
+      <!-- アプリコットのトイプードル（左） -->
+      <g>
+        <ellipse cx="34" cy="56" rx="20" ry="14" fill="#e8b487"/>          <!-- 体 -->
+        <circle cx="22" cy="60" r="6" fill="#e8b487"/><circle cx="34" cy="62" r="6" fill="#e8b487"/> <!-- 前足 -->
+        <circle cx="50" cy="50" r="5.5" fill="#eebf96"/>                    <!-- しっぽポンポン -->
+        <circle cx="22" cy="40" r="13" fill="#eebf96"/>                     <!-- 頭 -->
+        <circle cx="22" cy="30" r="7" fill="#f2cba6"/>                      <!-- 頭のもこもこ -->
+        <ellipse cx="10" cy="44" rx="5.5" ry="8" fill="#dea978"/>          <!-- 耳 -->
+        <ellipse cx="34" cy="44" rx="5.5" ry="8" fill="#dea978"/>
+        <circle cx="18" cy="40" r="1.7" fill="#4b3a2f"/><circle cx="27" cy="40" r="1.7" fill="#4b3a2f"/> <!-- 目 -->
+        <ellipse cx="22.5" cy="45" rx="2.2" ry="1.7" fill="#4b3a2f"/>       <!-- 鼻 -->
+        <path d="M22.5 46.5 q0 3 -3 3.5 M22.5 46.5 q0 3 3 3.5" stroke="#9a6f4f" stroke-width="1" fill="none"/>
+        <circle cx="18" cy="44" r="2.4" fill="#ffb9c6" opacity="0.6"/><circle cx="27" cy="44" r="2.4" fill="#ffb9c6" opacity="0.6"/>
+      </g>
+
+      <!-- ホワイトのトイプードル（右） -->
+      <g>
+        <ellipse cx="78" cy="57" rx="19" ry="13" fill="#ffffff" stroke="#ecdfd2" stroke-width="1"/>
+        <circle cx="68" cy="61" r="5.5" fill="#ffffff" stroke="#ecdfd2" stroke-width="1"/>
+        <circle cx="80" cy="63" r="5.5" fill="#ffffff" stroke="#ecdfd2" stroke-width="1"/>
+        <circle cx="93" cy="52" r="5" fill="#ffffff" stroke="#ecdfd2" stroke-width="1"/>
+        <circle cx="90" cy="42" r="12.5" fill="#ffffff" stroke="#ecdfd2" stroke-width="1"/>
+        <circle cx="90" cy="32.5" r="6.5" fill="#ffffff" stroke="#ecdfd2" stroke-width="1"/>
+        <ellipse cx="79" cy="45" rx="5" ry="7.5" fill="#f4ece2"/>
+        <ellipse cx="101" cy="45" rx="5" ry="7.5" fill="#f4ece2"/>
+        <circle cx="86" cy="42" r="1.7" fill="#4b3a2f"/><circle cx="94.5" cy="42" r="1.7" fill="#4b3a2f"/>
+        <ellipse cx="90.2" cy="47" rx="2.2" ry="1.7" fill="#4b3a2f"/>
+        <path d="M90.2 48.5 q0 3 -3 3.5 M90.2 48.5 q0 3 3 3.5" stroke="#c9a98c" stroke-width="1" fill="none"/>
+        <circle cx="85.5" cy="46" r="2.4" fill="#ffb9c6" opacity="0.55"/><circle cx="95" cy="46" r="2.4" fill="#ffb9c6" opacity="0.55"/>
+      </g>
+    </svg>
+    <div class="titles">
+      <h1>トイプードルの ふせんボード</h1>
+      <p>音声でメモして、好きなマスにペタッ 🐾</p>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <div class="actions">
+    <button class="act act-new" id="btnNew">＋ 新規メモ</button>
+    <button class="act act-mic" id="btnVoiceNew">🎤 音声で新規</button>
+  </div>
+</header>
+
+<div class="legend">
+  <span>カラー：</span>
+  <span class="sw"><span class="chip" style="background:var(--c-pink)"></span>ピンク</span>
+  <span class="sw"><span class="chip" style="background:var(--c-blue)"></span>ブルー</span>
+  <span class="sw"><span class="chip" style="background:var(--c-purple)"></span>パープル</span>
+  <span class="sw"><span class="chip" style="background:var(--c-green)"></span>グリーン</span>
+  <span class="sw"><span class="chip" style="background:var(--c-yellow)"></span>イエロー</span>
+  <span class="sw"><span class="chip" style="background:var(--c-beige)"></span>ベージュ</span>
+  <span class="sw"><span class="chip" style="background:var(--c-red)"></span>緊急（赤）</span>
+</div>
+
+<main class="board" id="board"></main>
+
+<footer>
+  <div class="paws">🐾 🐾 🐾</div>
+  <div>自動保存されます（このブラウザに記録）。Chrome / Edge だと音声入力が快適です。</div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  "use strict";
+  const COLORS=[
+    {key:'pink',label:'ピンク'},{key:'blue',label:'ブルー'},{key:'purple',label:'ペールパープル'},
+    {key:'green',label:'グリーン'},{key:'yellow',label:'イエロー'},{key:'beige',label:'ベージュ'},
+    {key:'red',label:'緊急（赤）'}
+  ];
+  const CELLS=15, STORE='poodle_postit_board_v1';
+  const board=document.getElementById('board');
+  const toastEl=document.getElementById('toast');
+
+  // 15マスの状態。各要素は null か {text, color}
+  let state=load();
+
+  function load(){
+    try{
+      const raw=localStorage.getItem(STORE);
+      if(raw){
+        const arr=JSON.parse(raw);
+        if(Array.isArray(arr)&&arr.length===CELLS) return arr;
+      }
+    }catch(e){}
+    return Array(CELLS).fill(null);
+  }
+  function save(){ try{ localStorage.setItem(STORE,JSON.stringify(state)); }catch(e){} }
+
+  let toastTimer=null;
+  function toast(msg){
+    toastEl.textContent=msg; toastEl.classList.add('show');
+    clearTimeout(toastTimer); toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2200);
+  }
+
+  /* ---------------- 描画 ---------------- */
+  function render(){
+    board.innerHTML='';
+    for(let i=0;i<CELLS;i++){
+      const cell=document.createElement('div');
+      cell.className='cell';
+      cell.dataset.idx=i;
+      const note=state[i];
+      if(!note){
+        cell.classList.add('empty');
+        cell.textContent='＋';
+        cell.title='ここに新規メモを作成';
+      }else{
+        cell.appendChild(buildPostit(i,note));
+      }
+      board.appendChild(cell);
+    }
+    if(recordingIdx!==null) updateRecordingUI();
+  }
+
+  function buildPostit(idx,note){
+    const p=document.createElement('div');
+    p.className='postit c-'+note.color;
+
+    const head=document.createElement('div');
+    head.className='head';
+    head.setAttribute('draggable','true');
+
+    const grip=document.createElement('span');
+    grip.className='grip'; grip.textContent='⠿'; grip.title='ドラッグして移動';
+    head.appendChild(grip);
+
+    const dots=document.createElement('div');
+    dots.className='dots';
+    COLORS.forEach(c=>{
+      const d=document.createElement('span');
+      d.className='dot'+(c.key===note.color?' active':'');
+      d.style.background='var(--c-'+c.key+')';
+      d.title=c.label;
+      d.addEventListener('click',()=>{ state[idx].color=c.key; save(); render(); });
+      dots.appendChild(d);
+    });
+    head.appendChild(dots);
+
+    const mic=document.createElement('button');
+    mic.className='icon-btn mic'+(recordingIdx===idx?' on':'');
+    mic.textContent='🎤'; mic.title='音声入力の開始 / 停止';
+    mic.addEventListener('click',()=>toggleMic(idx));
+    head.appendChild(mic);
+
+    const del=document.createElement('button');
+    del.className='icon-btn'; del.textContent='✕'; del.title='削除';
+    del.addEventListener('click',()=>{
+      if(recordingIdx===idx) stopRecording();
+      state[idx]=null; save(); render();
+    });
+    head.appendChild(del);
+
+    p.appendChild(head);
+
+    const ta=document.createElement('textarea');
+    ta.value=note.text||'';
+    ta.placeholder='メモを入力…（🎤で音声入力）';
+    ta.addEventListener('input',()=>{ state[idx].text=ta.value; save(); });
+    p.appendChild(ta);
+
+    /* ドラッグ＆ドロップ（headをハンドルに） */
+    head.addEventListener('dragstart',e=>{
+      e.dataTransfer.setData('text/plain',String(idx));
+      e.dataTransfer.effectAllowed='move';
+      try{ e.dataTransfer.setDragImage(p,40,20); }catch(_){}
+    });
+    return p;
+  }
+
+  /* ---------------- 作成 ---------------- */
+  function firstEmpty(){ return state.findIndex(v=>v===null); }
+  function createNote(at){
+    let idx = (typeof at==='number') ? at : firstEmpty();
+    if(idx<0){ toast('ボードが満杯です（15マス）'); return -1; }
+    state[idx]={text:'',color:'yellow'};
+    save(); render();
+    const ta=board.querySelector(`.cell[data-idx="${idx}"] textarea`);
+    if(ta) ta.focus();
+    return idx;
+  }
+
+  document.getElementById('btnNew').addEventListener('click',()=>createNote());
+  document.getElementById('btnVoiceNew').addEventListener('click',()=>{
+    const idx=createNote();
+    if(idx>=0) startRecording(idx);
+  });
+
+  /* 空きマスのクリックで作成 */
+  board.addEventListener('click',e=>{
+    const cell=e.target.closest('.cell.empty');
+    if(cell) createNote(Number(cell.dataset.idx));
+  });
+
+  /* ドロップ処理（移動・入れ替え） */
+  board.addEventListener('dragover',e=>{
+    const cell=e.target.closest('.cell');
+    if(!cell) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect='move';
+    board.querySelectorAll('.cell.drag-over').forEach(c=>c.classList.remove('drag-over'));
+    cell.classList.add('drag-over');
+  });
+  board.addEventListener('dragleave',e=>{
+    const cell=e.target.closest('.cell');
+    if(cell) cell.classList.remove('drag-over');
+  });
+  board.addEventListener('drop',e=>{
+    const cell=e.target.closest('.cell');
+    if(!cell) return;
+    e.preventDefault();
+    cell.classList.remove('drag-over');
+    const from=Number(e.dataTransfer.getData('text/plain'));
+    const to=Number(cell.dataset.idx);
+    if(Number.isNaN(from)||from===to) return;
+    const tmp=state[to]; state[to]=state[from]; state[from]=tmp; // 入れ替え（空きならただの移動）
+    if(recordingIdx===from) recordingIdx=to; else if(recordingIdx===to) recordingIdx=from;
+    save(); render();
+  });
+
+  /* ---------------- 音声入力（Web Speech API） ---------------- */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recog=null, recordingIdx=null, baseText='', finalText='';
+
+  function speechSupported(){ return !!SR; }
+
+  function toggleMic(idx){
+    if(recordingIdx===idx){ stopRecording(); return; }
+    if(recordingIdx!==null){ stopRecording(); }
+    startRecording(idx);
+  }
+
+  function startRecording(idx){
+    if(!speechSupported()){
+      toast('このブラウザは音声認識に未対応です。Chrome / Edge をお試しください');
+      return;
+    }
+    recog=new SR();
+    recog.lang='ja-JP'; recog.interimResults=true; recog.continuous=true;
+    recordingIdx=idx;
+    baseText = state[idx].text ? (state[idx].text.replace(/\s+$/,'')+'\n') : '';
+    finalText='';
+
+    recog.onresult=(e)=>{
+      let interim='';
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        const t=e.results[i][0].transcript;
+        if(e.results[i].isFinal) finalText+=t; else interim+=t;
+      }
+      state[idx].text = baseText + finalText;            // 確定分のみ保存
+      const ta=board.querySelector(`.cell[data-idx="${idx}"] textarea`);
+      if(ta){ ta.value = baseText + finalText + interim; ta.scrollTop=ta.scrollHeight; } // 表示は暫定も
+    };
+    recog.onerror=(e)=>{
+      if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+        toast('マイクの使用が許可されていません');
+      }else if(e.error==='no-speech'){
+        toast('音声が聞き取れませんでした');
+      }
+    };
+    recog.onend=()=>{
+      const idxEnded=recordingIdx;
+      if(idxEnded!=null && state[idxEnded]){
+        state[idxEnded].text=(baseText+finalText).trim();
+        const ta=board.querySelector(`.cell[data-idx="${idxEnded}"] textarea`);
+        if(ta) ta.value=state[idxEnded].text;
+        save();
+      }
+      recog=null; recordingIdx=null; updateRecordingUI();
+    };
+
+    try{ recog.start(); }
+    catch(_){ /* 連続start対策 */ }
+    updateRecordingUI();
+    toast('🎤 音声入力中…（もう一度マイクで停止）');
+  }
+
+  function stopRecording(){ if(recog){ try{ recog.stop(); }catch(_){} } }
+
+  function updateRecordingUI(){
+    board.querySelectorAll('.postit').forEach(p=>p.classList.remove('recording'));
+    board.querySelectorAll('.icon-btn.mic').forEach(m=>m.classList.remove('on'));
+    if(recordingIdx!=null){
+      const cell=board.querySelector(`.cell[data-idx="${recordingIdx}"]`);
+      if(cell){
+        const p=cell.querySelector('.postit'); if(p) p.classList.add('recording');
+        const m=cell.querySelector('.icon-btn.mic'); if(m) m.classList.add('on');
+      }
+    }
+  }
+
+  /* マイク非対応なら音声ボタンを無効化 */
+  if(!speechSupported()){
+    document.getElementById('btnVoiceNew').style.opacity=.5;
+  }
+
+  /* ---------------- 初期化 ---------------- */
+  render();
+</script>
+</body>
+</html>
